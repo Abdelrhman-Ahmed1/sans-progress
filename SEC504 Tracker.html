@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SEC504 Tracker</title>
+<meta name="claude:search" content="A weekly study checklist for the SANS SEC504 book. Ticking a topic records the date automatically and shows whether it was early, on time or late. Arabic interface with English topic names.">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#e3e1da;--acc:#b3261e;--ok:#187a4b;--late:#a15c00;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--card:#1b1e27;--ink:#eceef3;--mute:#9aa3b5;--line:#2c303b;--acc:#ff8a80;--ok:#63d39b;--late:#f0b354;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141a;--card:#1b1e27;--ink:#eceef3;--mute:#9aa3b5;--line:#2c303b;--acc:#ff8a80;--ok:#63d39b;--late:#f0b354;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 14px}
+h1{margin:0;font-size:22px}
+h2{font-size:15px;color:var(--acc);margin:22px 0 8px}
+progress{width:100%;height:10px;accent-color:var(--ok)}
+.mute,small{color:var(--mute)}
+input[type=date]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+label.row{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+.row input{width:22px;height:22px;flex:none;accent-color:var(--ok)}
+.row div{flex:1;min-width:0}
+.en{direction:ltr;text-align:right;unicode-bidi:isolate}
+.done{font-weight:600;color:var(--ok)}.late{color:var(--late)}
+</style>
+</head>
+<body>
+<main>
+<h1>SEC504 Tracker</h1>
+<p><span id="count">جاري التحميل…</span><progress id="bar" max="34" value="0"></progress></p>
+<p class="mute">تاريخ البداية: <input type="date" id="start" disabled></p>
+<p id="msg" class="late"></p>
+<div id="list"></div>
+</main>
+<script>
+const S=[["IR & Cyber Investigations","Course Introduction|Incident Response|Live Investigation~1.1 Live Windows Investigation with PowerShell|Network Investigation~1.2 Network Investigation|Memory Investigation~1.3 Memory Investigation|Malware Investigation~1.4 Malware Investigation|Accelerating IR with Generative AI|Bootcamp~1.5 Linux Olympics + 1.6 PowerShell Olympics"],
+["Scanning & Enumeration","Hacker Tools and Techniques Introduction|Discovery and Scanning with Nmap~2.1 Nmap|Cloud Spotlight: Cloud Scanning~2.2 Cloud Scanning|SMB Security~2.3 SMB Security Investigation|Defense Spotlight: Hayabusa and Sigma Rules~2.4 Windows Threat Analysis with Hayabusa|Multipurpose Netcat~2.5 Netcat’s Many Uses"],
+["Password Attacks & Exploit Frameworks","Password Attacks~3.1 Password Attacks with Legba|Cloud Spotlight: Microsoft 365 Password Attacks~3.2 Attacking Microsoft 365 Passwords|Understanding Password Hashes|Password Cracking~3.3 Hashcat|Metasploit Framework~3.4 Metasploit Attack and Analysis|Drive-By Attacks~3.5 BeEF for Browser Exploitation"],
+["Web Application Attacks","Forced Browsing and IDOR~4.1 Forced Browsing and IDOR Attacks|Command Injection~4.2 Command Injection Attack|Cross-Site Scripting~4.3 Cross-Site Scripting Attack|SQL Injection~4.4 SQL Injection Attack|Cloud Spotlight: SSRF and IMDS~4.5 Cloud SSRF and IMDS Attack|Cloud Spotlight: Insecure Storage~4.6 Cloud Bucket Discovery"],
+["Evasion & Post-Exploitation","Endpoint Security Bypass~5.1 Application Allowlist Bypass|Pivoting and Lateral Movement~5.2 Pivot Exploitation|Hijacking Attacks~5.3 Responder Attack|Establishing Persistence~5.4 Establishing Persistence with Metasploit|Defense Spotlight: RITA~5.5 Real Intelligence Threat Analytics|Cloud Spotlight: Cloud Post-Exploitation~5.6 Cloud Configuration Assessment|Where to Go from Here~5.7 Building Review Cards with Anki (Optional)"],
+["Capture the Flag","Capture the Flag Event"]];
+const $=id=>document.getElementById(id);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const add=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const nice=s=>new Date(s+"T12:00").toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
+let done={},start="2026-12-13",db=null,ready=false;
+const rows=[];let n=0;
+S.forEach((sec,i)=>{
+  const h=document.createElement("h2");h.textContent="Section "+(i+1)+": "+sec[0];h.className="en";$("list").append(h);
+  sec[1].split("|").forEach(t=>{
+    const w=++n,[topic,lab]=t.split("~"),el=document.createElement("label");el.className="row";
+    el.innerHTML='<input type="checkbox" disabled><div><div class="en"><b></b></div><div class="en"><small></small></div><small></small><div></div></div>';
+    el.querySelector("b").textContent=topic;
+    const [sl,pl]=el.querySelectorAll("small");sl.textContent=lab?"Lab "+lab:"";
+    const box=el.querySelector("input"),st=el.lastChild.lastChild;
+    box.onchange=()=>toggle(w,box.checked);
+    rows.push({w,box,pl,st});$("list").append(el);
+  });
+});
+function render(){
+  let c=0;
+  for(const r of rows){
+    const p=add(start,7*(r.w-1)),d=done["w"+r.w];
+    r.box.checked=!!d;r.box.disabled=!ready;
+    r.pl.textContent="أسبوع "+r.w+" · الميعاد: "+nice(p);
+    r.st.textContent="";r.st.className="";
+    if(d){c++;const k=d<p?"بدري":d<add(p,7)?"في الميعاد":"متأخر";
+      r.st.textContent="✓ خلصته يوم "+nice(d)+" ("+k+")";r.st.className=k==="متأخر"?"done late":"done";}
+  }
+  if(ready){$("count").textContent="خلصت "+c+" من 34";$("bar").value=c;$("start").value=start;$("start").disabled=false;}
+}
+const fail=()=>{$("msg").textContent="الحفظ منجحش، اعمل reload وجرب تاني.";render()};
+function local(){try{localStorage.setItem("sec504",JSON.stringify({done,start}))}catch(e){fail()}}
+async function toggle(w,on){
+  const k="w"+w;
+  if(on)done[k]=iso(new Date());else delete done[k];
+  render();$("msg").textContent="";
+  if(!db)return local();
+  try{const ref=db.doc("progress/"+k);await(on?ref.set({at:done[k]}):ref.delete())}catch(e){fail()}
+}
+$("start").onchange=async e=>{
+  if(!e.target.value)return;
+  start=e.target.value;render();
+  if(!db)return local();
+  try{await db.doc("progress/cfg").set({start})}catch(x){fail()}
+};
+render();
+(async()=>{
+  try{db=window.claude?await claude.use("db"):null}catch(e){db=null}
+  if(!db){
+    try{const s=JSON.parse(localStorage.getItem("sec504"));if(s){done=s.done;start=s.start}}catch(e){}
+    ready=true;$("msg").textContent="التقدم بيتحفظ على الجهاز ده بس.";return render();
+  }
+  db.collection("progress").onSnapshot(q=>{
+    done={};
+    q.docs.forEach(d=>{const v=d.data();if(d.id==="cfg")start=v.start;else done[d.id]=v.at});
+    ready=true;render();
+  },()=>{$("msg").textContent="معرفتش أحمل التقدم، اعمل reload."});
+})();
+</script>
+</body>
+</html>
